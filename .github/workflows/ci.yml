@@ -40,7 +40,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $tmpCfg = Join-Path$env:TEMP ("openforge-ci-" + [guid]::NewGuid().ToString())
+          $tmpCfg = Join-Path -Path $env:TEMP -ChildPath ("openforge-ci-" + [guid]::NewGuid().ToString())
           .\install.ps1 -Target $tmpCfg
           .\install.ps1 -Doctor -Target $tmpCfg
           .\install.ps1 -Uninstall -Target $tmpCfg

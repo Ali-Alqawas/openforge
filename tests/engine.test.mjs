@@ -79,6 +79,9 @@ test("Zero-Docs Coach emits each directive once per session (anti-spam)", () => 
 
   const first = buildCoachDirective({ projectRoot: "/tmp/app", isHomeMode: false, memory: {}, health: rotate, notifiedFlags: flags });
   assert.equal(first?.key, "health_rotate");
+  // Legacy single-flag callers must still receive both the toast AND the inline note.
+  assert.match(first.systemNote, /OpenForge Coach/);
+  assert.match(first.toastTitle, /Fresh Session/);
 
   const second = buildCoachDirective({ projectRoot: "/tmp/app", isHomeMode: false, memory: {}, health: rotate, notifiedFlags: flags });
   assert.equal(second, null);
@@ -104,4 +107,53 @@ test("Plugin module exports clean V1/V2 shape and blocks unsafe tool call", asyn
     { tool: "bash", sessionID: "s1", callID: "c2" },
     { args: { command: "git status --short" } },
   );
+});
+
+test("session.created fires a flat SDK v2 toast for the main session and ignores subagents", async () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "openforge-toast-"));
+  const project = path.join(tmpBase, "project");
+  fs.mkdirSync(project, { recursive: true });
+  fs.writeFileSync(path.join(project, "package.json"), "{}");
+
+  const toasts = [];
+  const showToast = function buildClientParams(params) {
+    toasts.push(params);
+    return Promise.resolve();
+  };
+  const hooks = await pluginModule.server({
+    client: { tui: { showToast } },
+    directory: project,
+    worktree: project,
+  });
+
+  await hooks.event({
+    event: {
+      type: "session.created",
+      properties: {
+        sessionID: "main-1",
+        info: { id: "main-1", time: { created: Date.now() } },
+      },
+    },
+  });
+
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].body, undefined, "SDK v2 toast must be flat, without a body wrapper");
+  assert.equal(toasts[0].title, "OpenForge: Ready for This Project");
+  assert.match(toasts[0].message, /project/);
+  assert.equal(toasts[0].variant, "info");
+  assert.equal(toasts[0].duration, 5500);
+  assert.equal(toasts[0].directory, project);
+
+  await hooks.event({
+    event: {
+      type: "session.created",
+      properties: {
+        sessionID: "sub-1",
+        info: { id: "sub-1", parentID: "main-1", time: { created: Date.now() } },
+      },
+    },
+  });
+  assert.equal(toasts.length, 1, "subagent session.created must be ignored");
+
+  fs.rmSync(tmpBase, { recursive: true, force: true });
 });

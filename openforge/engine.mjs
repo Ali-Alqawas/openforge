@@ -321,51 +321,96 @@ export function buildCoachDirective({
   memory,
   health,
   notifiedFlags,
+  toastFlags,
 }) {
-  const flags = notifiedFlags || new Set();
+  const noteFlags = notifiedFlags || new Set();
+  // Legacy callers pass one shared set; V2 callers keep Toast and inline note independent.
+  const shownToastFlags = toastFlags || noteFlags;
 
-  if (health?.level === "rotate" && !flags.has("health_rotate")) {
-    flags.add("health_rotate");
-    return {
-      key: "health_rotate",
-      toastTitle: "OpenForge: Time for a Fresh Session",
-      toastVariant: "warning",
-      toastMessage: `Heavy session (${health.reasons.join(", ")}). Run /fresh to save memory and switch cleanly.`,
-      systemNote: `[OpenForge Coach — Show ONCE in user's language at the end of your reply]: Politely inform the user in 1 concise line that this session has grown heavy (${health.reasons.join(", ")}), and recommend running \`/fresh\` so OpenForge saves a clean handoff capsule before switching to a faster new session.`,
-    };
+  const directive = (key, toast, systemNote) => {
+    // Snapshot membership first: legacy callers share one Set for both flags.
+    const toastNew = Boolean(toast) && !shownToastFlags.has(key);
+    const noteNew = Boolean(systemNote) && !noteFlags.has(key);
+    if (!toastNew && !noteNew) return null;
+
+    const result = { key };
+    if (toastNew) {
+      shownToastFlags.add(key);
+      result.toastTitle = toast.title;
+      result.toastMessage = toast.message;
+      result.toastVariant = toast.variant;
+    }
+    if (noteNew) {
+      noteFlags.add(key);
+      result.systemNote = systemNote;
+    }
+    return result;
+  };
+
+  const projectName = projectRoot ? path.basename(projectRoot) : "";
+
+  if (health?.level === "rotate") {
+    return directive(
+      "health_rotate",
+      {
+        title: "OpenForge: Time for a Fresh Session",
+        variant: "warning",
+        message: `Heavy session (${health.reasons.join(", ")}). Run /fresh to save memory and switch cleanly.`,
+      },
+      `[OpenForge Coach — Show ONCE in user's language at the end of your reply]: Politely inform the user in 1 concise line that this session has grown heavy (${health.reasons.join(", ")}), and recommend running \`/fresh\` so OpenForge saves a clean handoff capsule before switching to a faster new session.`,
+    );
   }
 
-  if (health?.level === "advisory" && !flags.has("health_advisory")) {
-    flags.add("health_advisory");
-    return {
-      key: "health_advisory",
-      toastTitle: "OpenForge: Session Growing Heavy",
-      toastVariant: "info",
-      toastMessage: `Session notice (${health.reasons.join(", ")}). Run /fresh after this step to stay fast.`,
-      systemNote: `[OpenForge Coach — Show ONCE in user's language as a brief 1-line tip at the end]: Mention that this session is getting long (${health.reasons.join(", ")}) and they can run \`/fresh\` after finishing this task to carry full context into a crisp new session.`,
-    };
+  if (health?.level === "advisory") {
+    return directive(
+      "health_advisory",
+      {
+        title: "OpenForge: Session Growing Heavy",
+        variant: "info",
+        message: `Session notice (${health.reasons.join(", ")}). Run /fresh after this step to stay fast.`,
+      },
+      `[OpenForge Coach — Show ONCE in user's language as a brief 1-line tip at the end]: Mention that this session is getting long (${health.reasons.join(", ")}) and they can run \`/fresh\` after finishing this task to carry full context into a crisp new session.`,
+    );
   }
 
-  if (memory?.hasHandoff && !flags.has("handoff_loaded")) {
-    flags.add("handoff_loaded");
-    return {
-      key: "handoff_loaded",
-      toastTitle: "OpenForge: Project Memory Restored",
-      toastVariant: "success",
-      toastMessage: `Loaded .openforge/HANDOFF.md for ${path.basename(projectRoot)}.`,
-      systemNote: `[OpenForge Coach — Show ONCE in user's language as a crisp 1-line status]: Confirm that OpenForge automatically restored the project memory and latest handoff for \`${path.basename(projectRoot)}\`, ready to continue immediately.`,
-    };
+  if (memory?.hasHandoff) {
+    return directive(
+      "handoff_loaded",
+      {
+        title: "OpenForge: Project Memory Restored",
+        variant: "success",
+        message: `Loaded .openforge/HANDOFF.md for ${projectName}.`,
+      },
+      `[OpenForge Coach — FIRST REPLY ONLY]: As the very first line of your first reply, output exactly one status line in the user's language: "> OpenForge: Project memory and the latest handoff were restored automatically." For Arabic users use exactly: "> OpenForge: تم استعادة ذاكرة المشروع وآخر نقطة توقف تلقائياً." Do not display, quote, or summarize any .openforge file contents.`,
+    );
   }
 
-  if (isHomeMode && !projectRoot && !flags.has("home_mode")) {
-    flags.add("home_mode");
-    return {
-      key: "home_mode",
-      toastTitle: "OpenForge: Outside Project Folder",
-      toastVariant: "info",
-      toastMessage: "Mention a project path and OpenForge will auto-attach its memory.",
-      systemNote: `[OpenForge Coach — Show ONCE in user's language if relevant]: Note briefly that OpenCode was launched outside a repository, so OpenForge will protect $HOME and auto-attach the target project's root and memory once a project path is referenced.`,
-    };
+  if (memory?.hasBrain && !memory?.hasHandoff) {
+    return directive("brain_loaded", {
+      title: "OpenForge: Project Brain Loaded",
+      variant: "success",
+      message: `Loaded .openforge/BRAIN.md for ${projectName}. Memory stays silent in the system context.`,
+    });
+  }
+
+  if (projectRoot && !memory?.hasBrain && !memory?.hasHandoff) {
+    return directive("project_welcome", {
+      title: "OpenForge: Ready for This Project",
+      variant: "info",
+      message: `OpenForge attached ${projectName}. Run /fresh any time to save continuity memory.`,
+    });
+  }
+
+  if (isHomeMode && !projectRoot) {
+    return directive(
+      "home_mode",
+      {
+        title: "OpenForge: Outside Project Folder",
+        variant: "info",
+        message: "Mention a project path and OpenForge will auto-attach its memory.",
+      },
+      `[OpenForge Coach — Show ONCE in user's language if relevant]: Note briefly that OpenCode was launched outside a repository, so OpenForge will protect $HOME and auto-attach the target project's root and memory once a project path is referenced.`,
+    );
   }
 
   return null;

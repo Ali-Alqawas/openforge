@@ -11,7 +11,7 @@ export const REPO_ROOT = path.resolve(__dirname, "..");
 
 const START_MARKER = "<!-- OPENFORGE:START -->";
 const END_MARKER = "<!-- OPENFORGE:END -->";
-const VERSION = "1.0.2";
+const VERSION = "1.0.3";
 
 export function defaultConfigDir(homeDir = os.homedir(), env = process.env) {
   if (env.OPENCODE_CONFIG_DIR) {

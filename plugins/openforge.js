@@ -14,15 +14,18 @@ import {
 
 const SHELL_TOOLS = new Set(["bash", "shell", "run_shell", "terminal"]);
 
-function safeToast(client, { title, message, variant = "info" }) {
+function isV2SdkMethod(fn) {
+  return typeof fn === "function" && String(fn).includes("buildClientParams");
+}
+
+function safeToast(client, { title, message, variant = "info", directory } = {}) {
   try {
     const fn = client?.tui?.showToast;
     if (typeof fn === "function") {
-      Promise.resolve(
-        fn({
-          body: { title, message, variant, duration: 5500 },
-        }),
-      ).catch(() => {});
+      const params = isV2SdkMethod(fn)
+        ? { title, message, variant, duration: 5500, ...(directory ? { directory } : {}) }
+        : { body: { title, message, variant, duration: 5500 } };
+      Promise.resolve(fn(params)).catch(() => {});
     }
   } catch {
     // TUI toast optional across versions
@@ -51,6 +54,7 @@ const OpenForgePlugin = async (input) => {
         contextRatio: null,
         projectRoot: initialRoot,
         notifiedFlags: new Set(),
+        toastFlags: new Set(),
       });
     }
     return sessions.get(id);
@@ -61,7 +65,11 @@ const OpenForgePlugin = async (input) => {
     state.hydrated = true;
 
     try {
-      const infoRes = await client.session.get?.({ path: { id: sessionID } });
+      const getFn = client?.session?.get;
+      const getParams = isV2SdkMethod(getFn)
+        ? { sessionID, id: sessionID }
+        : { path: { id: sessionID } };
+      const infoRes = await getFn?.(getParams);
       const info = infoRes?.data ?? infoRes;
       const created = info?.time?.created ?? info?.createdAt;
       if (typeof created === "number" && created > 0) {
@@ -72,7 +80,11 @@ const OpenForgePlugin = async (input) => {
     }
 
     try {
-      const msgRes = await client.session.messages?.({ path: { id: sessionID } });
+      const messagesFn = client?.session?.messages;
+      const msgParams = isV2SdkMethod(messagesFn)
+        ? { sessionID, id: sessionID }
+        : { path: { id: sessionID } };
+      const msgRes = await messagesFn?.(msgParams);
       const list = Array.isArray(msgRes?.data)
         ? msgRes.data
         : Array.isArray(msgRes)
@@ -131,6 +143,27 @@ const OpenForgePlugin = async (input) => {
         if (typeof created === "number" && created > 0) {
           state.createdAt = created < 1e12 ? created * 1000 : created;
         }
+        // Subagents share the parent conversation; only the main session announces itself.
+        if (!props.info?.parentID) {
+          const memory = loadProjectMemory(state.projectRoot);
+          const coach = buildCoachDirective({
+            projectRoot: state.projectRoot,
+            isHomeMode: launchedInHomeMode,
+            memory,
+            health: evaluateSessionHealth(state),
+            toastFlags: state.toastFlags,
+            // Toast fires now, before the first message; inline note is deferred to system.transform.
+            notifiedFlags: new Set(),
+          });
+          if (coach?.toastTitle) {
+            safeToast(client, {
+              title: coach.toastTitle,
+              message: coach.toastMessage,
+              variant: coach.toastVariant,
+              directory,
+            });
+          }
+        }
       } else if (type === "session.compacted") {
         state.compactions += 1;
       } else if (type === "session.deleted") {
@@ -170,6 +203,7 @@ const OpenForgePlugin = async (input) => {
             title: "OpenForge Safety Guard",
             message: `Blocked (${verdict.ruleId}): ${verdict.reason}`,
             variant: "error",
+            directory,
           });
           throw new Error(
             `[OpenForge Safety Guard] Blocked command (${verdict.ruleId}): ${verdict.reason} Safe alternative: ${verdict.safeAlternative}`,
@@ -236,15 +270,19 @@ const OpenForgePlugin = async (input) => {
         isHomeMode: launchedInHomeMode,
         memory,
         health,
+        toastFlags: state.toastFlags,
         notifiedFlags: state.notifiedFlags,
       });
 
-      if (coach) {
+      if (coach?.toastTitle) {
         safeToast(client, {
           title: coach.toastTitle,
           message: coach.toastMessage,
           variant: coach.toastVariant,
+          directory,
         });
+      }
+      if (coach?.systemNote) {
         output.system.push(coach.systemNote);
       }
     },
