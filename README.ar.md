@@ -2,7 +2,7 @@
 
 **منظومة تشغيل وتنسيق وكلاء هندسية بدون أي اعتمادات خارجية، مع درع أمان برمجي ومحرك ذكي لاستمرارية الجلسات لـ [OpenCode](https://opencode.ai) (متوافقة مع V1 وV2).**
 
-[English Version (README.md)](./README.md)
+[English Version (README.md)](./README.md) | [الدليل الشامل والسيناريوهات (docs/USAGE.ar.md)](./docs/USAGE.ar.md)
 
 تحوّل **OpenForge** أداة OpenCode عالمياً على جهازك إلى فريق هندسي منضبط يعمل تلقائياً مع أي مشروع وأي تقنية (TypeScript/Next.js/NestJS، Flutter/Dart، Python/Django، Go، Rust، Docker) دون الحاجة لإعادة كتابة برومبتات طويلة في كل جلسة.
 

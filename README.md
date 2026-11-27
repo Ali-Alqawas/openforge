@@ -2,7 +2,7 @@
 
 **A zero-dependency agentic engineering harness, programmatic safety guard, and smart session continuum for [OpenCode](https://opencode.ai) (V1 & V2).**
 
-[النسخة العربية (README.ar.md)](./README.ar.md)
+[النسخة العربية (README.ar.md)](./README.ar.md) | [Complete Usage & Scenarios Guide (docs/USAGE.md)](./docs/USAGE.md)
 
 OpenForge upgrades OpenCode globally so every repository — across TypeScript/Next.js/NestJS, Flutter/Dart, Python/Django, Go, Rust, or Docker — automatically gets disciplined planning, read-only code review, Two-Strike debugging, catastrophic-command protection, and effortless session continuity without repetitive prompts.
 

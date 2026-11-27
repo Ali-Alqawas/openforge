@@ -46,11 +46,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$MODE" == "doctor" ]]; then
-  exec node "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
+  exec node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
 fi
 
 node "$SCRIPT_DIR/scripts/manage.mjs" "${PASSTHROUGH[@]}"
 
 if [[ "$MODE" != "uninstall" ]] && [[ ! " ${PASSTHROUGH[*]} " =~ " --dry-run " ]]; then
-  node "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
+  node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
 fi

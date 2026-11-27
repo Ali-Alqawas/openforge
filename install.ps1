@@ -21,7 +21,7 @@ if ($Target -ne "") {
 }
 
 if ($Doctor) {
-  & node (Join-Path $ScriptDir "scripts\doctor.mjs") @targetArgs
+  & node --no-warnings (Join-Path $ScriptDir "scripts\doctor.mjs") @targetArgs
   exit $LASTEXITCODE
 }
 
@@ -36,6 +36,6 @@ $manageArgs += $targetArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if (-not $Uninstall -and -not $DryRun) {
-  & node (Join-Path $ScriptDir "scripts\doctor.mjs") @targetArgs
+  & node --no-warnings (Join-Path $ScriptDir "scripts\doctor.mjs") @targetArgs
   exit $LASTEXITCODE
 }
