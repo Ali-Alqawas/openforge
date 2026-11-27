@@ -8,7 +8,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "test": "node --test tests",
+    "test": "node --test tests/engine.test.mjs tests/installer.test.mjs",
     "doctor": "node --no-warnings scripts/doctor.mjs",
     "install:dry-run": "node scripts/manage.mjs --dry-run"
   }
