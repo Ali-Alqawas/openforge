@@ -1,5 +1,7 @@
 # OpenForge — منظومة التنسيق الهندسي لـ OpenCode
 
+[![CI](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml) ![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen) ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 **منظومة تشغيل وتنسيق وكلاء هندسية بدون أي اعتمادات خارجية، مع درع أمان برمجي ومحرك ذكي لاستمرارية الجلسات لـ [OpenCode](https://opencode.ai) (متوافقة مع V1 وV2).**
 
 [English Version (README.md)](./README.md) | [الدليل الشامل والسيناريوهات (docs/USAGE.ar.md)](./docs/USAGE.ar.md)
@@ -35,6 +37,7 @@ git clone https://github.com/Ali-Alqawas/openforge.git
 cd openforge
 .\install.ps1
 ~~~
+*(إذا منع PowerShell تشغيل السكربتات المحلية، استخدم: `powershell -ExecutionPolicy Bypass -File .\install.ps1`)*
 
 ### خيارات المثبّت
 | العملية | لينكس / ماك | ويندوز |

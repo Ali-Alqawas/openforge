@@ -51,7 +51,7 @@ When a build, typecheck, test, or deploy command fails:
 
 ## 4. Auto-Stack Verification Matrix
 
-Always detect the active stack from repo files and run real verification (for deep monorepo/deploy rules, read `~/.config/opencode/openforge/stack-matrix.md`):
+Always detect the active stack from repo files and run real verification (for deep monorepo/deploy rules, read `openforge/stack-matrix.md` inside your OpenCode config directory):
 
 | Signal File | Verify Commands (prefer repo scripts if defined) |
 | :--- | :--- |

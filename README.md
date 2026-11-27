@@ -1,5 +1,7 @@
 # OpenForge
 
+[![CI](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml) ![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen) ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 **A zero-dependency agentic engineering harness, programmatic safety guard, and smart session continuum for [OpenCode](https://opencode.ai) (V1 & V2).**
 
 [النسخة العربية (README.ar.md)](./README.ar.md) | [Complete Usage & Scenarios Guide (docs/USAGE.md)](./docs/USAGE.md)
@@ -37,6 +39,7 @@ git clone https://github.com/Ali-Alqawas/openforge.git
 cd openforge
 .\install.ps1
 ~~~
+*(If PowerShell blocks local scripts, run: `powershell -ExecutionPolicy Bypass -File .\install.ps1`)*
 
 ### Installer Options
 | Action | Linux / macOS | Windows (PowerShell) |
