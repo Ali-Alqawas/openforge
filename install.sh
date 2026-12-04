@@ -9,6 +9,7 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 MODE="install"
+DRY_RUN=false
 PASSTHROUGH=()
 TARGET_ARGS=()
 
@@ -28,7 +29,16 @@ while [[ $# -gt 0 ]]; do
       PASSTHROUGH+=("--update")
       shift
       ;;
+    --dry-run)
+      DRY_RUN=true
+      PASSTHROUGH+=("--dry-run")
+      shift
+      ;;
     --target)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --target requires a directory argument." >&2
+        exit 1
+      fi
       TARGET_ARGS+=("--target" "$2")
       PASSTHROUGH+=("--target" "$2")
       shift 2
@@ -46,11 +56,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$MODE" == "doctor" ]]; then
-  exec node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
+  exec node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" ${TARGET_ARGS[@]+"${TARGET_ARGS[@]}"}
 fi
 
-node "$SCRIPT_DIR/scripts/manage.mjs" "${PASSTHROUGH[@]}"
+node "$SCRIPT_DIR/scripts/manage.mjs" ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
 
-if [[ "$MODE" != "uninstall" ]] && [[ ! " ${PASSTHROUGH[*]} " =~ " --dry-run " ]]; then
-  node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" "${TARGET_ARGS[@]}"
+if [[ "$MODE" != "uninstall" ]] && [[ "$DRY_RUN" != "true" ]]; then
+  node --no-warnings "$SCRIPT_DIR/scripts/doctor.mjs" ${TARGET_ARGS[@]+"${TARGET_ARGS[@]}"}
 fi

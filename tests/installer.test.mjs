@@ -54,3 +54,42 @@ test("Full lifecycle: safe upgrade over existing config, idempotent update, doct
 
   fs.rmSync(tmpTarget, { recursive: true, force: true });
 });
+
+test("Installer cleans up previously duplicated OpenForge blocks in AGENTS.md on update and uninstall", () => {
+  const tmpTarget = fs.mkdtempSync(path.join(os.tmpdir(), "openforge-dedup-test-"));
+  const duplicated = [
+    "# Top User Rule",
+    "",
+    "<!-- OPENFORGE:START -->",
+    "old block 1",
+    "<!-- OPENFORGE:END -->",
+    "",
+    "# Middle User Rule",
+    "",
+    "<!-- OPENFORGE:START -->",
+    "old block 2",
+    "<!-- OPENFORGE:END -->",
+    "",
+    "# Bottom User Rule",
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(tmpTarget, "AGENTS.md"), duplicated);
+
+  installOpenForge({ targetDir: tmpTarget, layout: "v2" });
+  const afterUpdate = fs.readFileSync(path.join(tmpTarget, "AGENTS.md"), "utf8");
+  assert.equal((afterUpdate.match(/<!-- OPENFORGE:START -->/g) || []).length, 1);
+  assert.equal((afterUpdate.match(/<!-- OPENFORGE:END -->/g) || []).length, 1);
+  assert.match(afterUpdate, /# Top User Rule/);
+  assert.match(afterUpdate, /# Middle User Rule/);
+  assert.match(afterUpdate, /# Bottom User Rule/);
+  assert.doesNotMatch(afterUpdate, /old block 2/);
+
+  uninstallOpenForge({ targetDir: tmpTarget });
+  const afterUninstall = fs.readFileSync(path.join(tmpTarget, "AGENTS.md"), "utf8");
+  assert.doesNotMatch(afterUninstall, /OPENFORGE:START/);
+  assert.match(afterUninstall, /# Top User Rule/);
+  assert.match(afterUninstall, /# Middle User Rule/);
+  assert.match(afterUninstall, /# Bottom User Rule/);
+
+  fs.rmSync(tmpTarget, { recursive: true, force: true });
+});

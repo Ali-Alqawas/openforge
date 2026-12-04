@@ -11,7 +11,16 @@ export const REPO_ROOT = path.resolve(__dirname, "..");
 
 const START_MARKER = "<!-- OPENFORGE:START -->";
 const END_MARKER = "<!-- OPENFORGE:END -->";
-const VERSION = "1.0.3";
+
+function readPackageVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    return pkg.version || "1.0.3";
+  } catch {
+    return "1.0.3";
+  }
+}
+const VERSION = readPackageVersion();
 
 export function defaultConfigDir(homeDir = os.homedir(), env = process.env) {
   if (env.OPENCODE_CONFIG_DIR) {
@@ -71,33 +80,46 @@ function backupFile(targetDir, relPath, backupRoot, dryRun) {
   return true;
 }
 
+function removeAllManagedBlocks(content) {
+  let result = content;
+  while (true) {
+    const startIdx = result.indexOf(START_MARKER);
+    if (startIdx === -1) break;
+    const endIdx = result.indexOf(END_MARKER, startIdx + START_MARKER.length);
+    if (endIdx === -1) break;
+    const before = result.slice(0, startIdx).trimEnd();
+    const after = result.slice(endIdx + END_MARKER.length).trimStart();
+    result = [before, after].filter((p) => p.length > 0).join("\n\n");
+  }
+  return result
+    .replace(new RegExp(`^\\s*${START_MARKER}\\s*$\\n?`, "gm"), "")
+    .replace(new RegExp(`^\\s*${END_MARKER}\\s*$\\n?`, "gm"), "");
+}
+
 export function mergeManagedBlock(existingContent, managedContent) {
   const block = `${START_MARKER}\n${managedContent.trim()}\n${END_MARKER}`;
   if (!existingContent || !existingContent.trim()) {
     return `${block}\n`;
   }
   const startIdx = existingContent.indexOf(START_MARKER);
-  const endIdx = existingContent.indexOf(END_MARKER);
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    const before = existingContent.slice(0, startIdx).trimEnd();
-    const after = existingContent.slice(endIdx + END_MARKER.length).trimStart();
+  const endIdx =
+    startIdx !== -1 ? existingContent.indexOf(END_MARKER, startIdx + START_MARKER.length) : -1;
+  if (startIdx !== -1 && endIdx !== -1) {
+    const before = removeAllManagedBlocks(existingContent.slice(0, startIdx)).trimEnd();
+    const after = removeAllManagedBlocks(
+      existingContent.slice(endIdx + END_MARKER.length),
+    ).trimStart();
     const parts = [before, block, after].filter((p) => p.length > 0);
     return `${parts.join("\n\n")}\n`;
   }
-  return `${existingContent.trimEnd()}\n\n${block}\n`;
+  const cleaned = removeAllManagedBlocks(existingContent).trimEnd();
+  return cleaned ? `${cleaned}\n\n${block}\n` : `${block}\n`;
 }
 
 export function stripManagedBlock(existingContent) {
   if (!existingContent) return "";
-  const startIdx = existingContent.indexOf(START_MARKER);
-  const endIdx = existingContent.indexOf(END_MARKER);
-  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-    return existingContent;
-  }
-  const before = existingContent.slice(0, startIdx).trimEnd();
-  const after = existingContent.slice(endIdx + END_MARKER.length).trimStart();
-  const parts = [before, after].filter((p) => p.length > 0);
-  return parts.length > 0 ? `${parts.join("\n\n")}\n` : "";
+  const cleaned = removeAllManagedBlocks(existingContent).trim();
+  return cleaned.length > 0 ? `${cleaned}\n` : "";
 }
 
 export function installOpenForge({

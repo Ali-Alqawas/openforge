@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ali-Alqawas/openforge/actions/workflows/ci.yml) ![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen) ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**A zero-dependency agentic engineering harness, programmatic safety guard, and smart session continuum for [OpenCode](https://opencode.ai) (V1 & V2).**
+**A zero-dependency, cache-preserving agentic engineering harness, programmatic safety guard, and smart session continuum for [OpenCode](https://opencode.ai) (V1 & V2).**
 
 [النسخة العربية (README.ar.md)](./README.ar.md) | [Complete Usage & Scenarios Guide (docs/USAGE.md)](./docs/USAGE.md)
 
-OpenForge upgrades OpenCode globally so every repository — across TypeScript/Next.js/NestJS, Flutter/Dart, Python/Django, Go, Rust, or Docker — automatically gets disciplined planning, read-only code review, Two-Strike debugging, catastrophic-command protection, and effortless session continuity without repetitive prompts.
+OpenForge equips OpenCode globally with lean token routing, deterministic safety guards across shell and file tools, and compact repo memory — saving exploration and retry tokens without breaking provider prompt prefix caching.
 
 ---
 
@@ -14,11 +14,11 @@ OpenForge upgrades OpenCode globally so every repository — across TypeScript/N
 
 | Problem | How OpenForge Solves It |
 | :--- | :--- |
-| Long sessions degrade ("context rot"), yet developers hesitate to open fresh ones | **Session Continuum + Health Watchdog:** monitors session age, compactions, context ratio, and error churn, guides you to run `/fresh`, and auto-injects `.openforge/BRAIN.md` + `HANDOFF.md` into the new session. |
-| Models ignore prose-only "read-only" or safety instructions | **Deterministic Enforcement:** locks `write/edit/patch/bash/shell` on read-only agents AND intercepts dangerous shell commands in `plugins/openforge.js` before execution. |
-| Repetitive prompting (`@architect`, "don't commit", "verify build") | **Automatic Complexity Router:** classifies Tier 0–3 tasks automatically, enforces plan-before-edit for non-trivial changes, and runs stack-appropriate verification. |
-| Launching OpenCode from `$HOME` pollutes home or loses repo context | **Dynamic Target Root & Home-Guard:** protects `$HOME`, resolves target repo roots dynamically, and hides `.openforge/` silently via `.git/info/exclude`. |
-| Installers overwrite API keys, custom commands, or third-party plugins | **Non-Destructive Installer:** merges `AGENTS.md` inside managed markers, backs up conflicting legacy files, never touches `opencode.json` or auth files, and includes a live `doctor` check. |
+| Harness overhead & subagent fan-out waste tokens | **Lean Complexity Router + Cache Pinning:** Tier 0/1/2 tasks execute directly in one cached session (targeted `glob`/`grep`, fastest relevant check). Prompt system blocks stay byte-identical across turns (`output.system` pinned until compaction), and coach alerts use zero-token TUI toasts. |
+| Long sessions degrade ("context rot") | **Session Continuum + Health Watchdog:** Tracks live token usage, session age, compactions, and shell errors; injects compact `.openforge/BRAIN.md` (`<=2400` chars) + `HANDOFF.md` (`<=1600` chars) wrapped as untrusted reference notes (skipping git-tracked `.openforge/` files). |
+| Models bypass text-only safety rules | **Hardened Safety Guard:** Intercepts shell tools AND file-reading/search tools (`read`, `view`, `grep`, `glob`, `cat`, `list`) before execution to block `.env` secret leaks, catastrophic `rm`, force/refspec git pushes, and DB wipes. |
+| Launching OpenCode from `$HOME` or worktrees breaks continuity | **Dynamic Root, Home-Guard & Worktree Support:** Protects `$HOME`, resolves repo roots dynamically, and hides `.openforge/` via `.git/info/exclude` (including Git worktrees/submodules). |
+| Installers overwrite config or duplicate markers | **Idempotent Non-Destructive Installer:** Deduplicates any prior OpenForge markers in `AGENTS.md`, preserves `opencode.json`/auth/custom plugins, backs up conflicts, and verifies runtime health with `--doctor`. |
 
 ---
 
@@ -45,20 +45,20 @@ cd openforge
 | Action | Linux / macOS | Windows (PowerShell) |
 | :--- | :--- | :--- |
 | Preview without modifying files | `./install.sh --dry-run` | `.\install.ps1 -DryRun` |
-| Update installation | `./install.sh --update` | `.\install.ps1 -Update` |
+| Update & deduplicate installation | `./install.sh --update` | `.\install.ps1 -Update` |
 | Run health & runtime self-test | `./install.sh --doctor` | `.\install.ps1 -Doctor` |
 | Clean uninstall (keeps user config) | `./install.sh --uninstall` | `.\install.ps1 -Uninstall` |
 
 ---
 
-## Built-In Agents (Auto-Orchestrated)
+## Built-In Agents (Opt-In & Tier 3 Escalation)
 
-- **`@architect`** *(Read-Only)* — Inspects architecture, DB schemas, backward compatibility, and edge cases to design atomic execution plans before any edit.
-- **`@debugger`** *(Two-Strike Rule)* — Proves root cause with `file:line` evidence before patching; stops cleanly after 2 failed attempts instead of thrashing.
-- **`@reviewer`** *(Read-Only)* — Audits `git diff` across correctness, auth/RBAC isolation, secret hygiene, scope creep, and performance.
-- **`@explorer`** *(Read-Only, Fast)* — Locates symbols, routes, and configs in large repositories with minimal token usage.
+Subagents are invoked only on slash commands (`/plan`, `/review`, `/fix`), **Tier 3** critical tasks (Auth, RBAC, Sessions, DB Schema/Migrations, Payments, Live Production), or when a first targeted fix fails on a non-obvious root cause — keeping Tier 0/1/2 fast in one cached session. Subagent sessions also isolate context (skipping server hydration, coach toasts, and `HANDOFF.md`).
 
-*If any subagent hits a provider rate limit, the primary agent automatically falls back to the same strict role and constraints.*
+- **`@architect`** *(Read-Only)* — Atomic plans for Tier 3 or `/plan`.
+- **`@debugger`** *(Two-Strike Rule)* — Evidence-first root cause (`file:line`) for stubborn failures.
+- **`@reviewer`** *(Read-Only + Git Allowlist)* — Audits `git diff` via frontmatter `permission` allowlist and plugin guard (`git status/diff/show/log` only).
+- **`@explorer`** *(Read-Only, Fast)* — Returns compact `file:line` maps (skips memory injection for minimum token cost).
 
 ---
 
@@ -66,31 +66,31 @@ cd openforge
 
 | Command | Purpose |
 | :--- | :--- |
-| `/fresh` | Saves active progress into `.openforge/HANDOFF.md` and durable lessons into `.openforge/BRAIN.md` so you can switch to a clean, fast session and type `"continue"`. |
-| `/remember <rule>` | Persists a durable decision, convention, or bug fix into `.openforge/BRAIN.md`. |
-| `/init-project` | Scouts any repository and bootstraps `.openforge/BRAIN.md` with its stack map and real verification commands. |
-| `/plan <task>` | Runs read-only planning via `@architect`, saves to `.openforge/PLAN.md`, and stops for approval. |
-| `/fix <error>` | Runs root-cause debugging via `@debugger` under the Two-Strike Rule. |
-| `/review [ref]` | Audits current diff or a commit via `@reviewer` without editing files. |
-| `/ship` | Stages only task-scoped files (protecting pre-existing unstaged work), commits cleanly, pushes without `--force`, and verifies with `@reviewer`. |
+| `/init-project` | Scouts the repo and writes a dense `.openforge/BRAIN.md` index (stack, paths, fast verify commands, invariants). |
+| `/fresh` | Saves terse `.openforge/HANDOFF.md` (`<=1600` chars) and updates `BRAIN.md` (`<=2400` chars) for a clean new session. |
+| `/remember <rule>` | Persists a durable decision or fix into `.openforge/BRAIN.md`. |
+| `/plan <task>` | Runs read-only planning via `@architect`, saves to `.openforge/PLAN.md`, and pauses for approval. |
+| `/fix <error>` | Routes stubborn failures to `@debugger` under the Two-Strike Rule. |
+| `/review [ref]` | Audits current diff or commit via `@reviewer` without editing files. |
+| `/ship` | Stages only task-scoped files, commits cleanly, pushes without `--force`, and scopes `@reviewer` to risky/large diffs. |
 
 ---
 
 ## Programmatic Safety Guard
 
-Blocked automatically before execution (explicit override: `OPENFORGE_UNSAFE_ALLOW=1`):
-- `git push --force` / `git push -f` (`--force-with-lease` stays allowed)
+Blocked before execution across shell tools AND file-reading/search tools (`OPENFORGE_UNSAFE_ALLOW=1` overrides externally when explicitly needed):
+- `git push --force` / `-f` / `-fu` / `+branch:branch` (including `-c`/`-C "/path with spaces"`; `--force-with-lease` stays allowed)
 - `git reset --hard` and `git clean -f`
 - `docker compose down -v` and `docker system/volume prune`
-- Catastrophic `rm -rf` targeting `/`, `~`, `$HOME`, or `.`
-- Dumping raw `.env` secrets (`cat .env`, `head .env.production`), while allowing `.env.example`
-- Destructive DB wipes (`DROP DATABASE`, `DROP SCHEMA`, `prisma migrate reset`)
+- Catastrophic `rm` (`-rf`, `-r -f`, `--recursive --force`) targeting `/`, `~`, `$HOME`, `"$HOME"`, `${HOME}`, `./*`, or `.`
+- Raw `.env` secret access across file tools (`read`, `view`, `grep`, `glob`, `cat`, `list`) and shell commands (`cat`, `sed`, `awk`, `grep`, `rg`, `nl`, `base64`, `strings`, `cp`, `mv`, `tee`, `printenv`, `env`, inline `node -e` / `python -c` / `python3 -c`), while allowing `.env.example`, `.env.sample`, `.env.template`, `.env.dist`
+- Destructive DB wipes (`DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE TABLE`, `prisma migrate reset`, `prisma db push --force-reset`, `manage.py flush`)
 
 ---
 
 ## External AI Bridge
 
-To have any external AI assistant (Gemini, Claude, ChatGPT) generate prompts tailored to OpenForge, share [`bridge/PROMPT_ARCHITECT_SPEC.md`](./bridge/PROMPT_ARCHITECT_SPEC.md) with it, then describe your task in 2 lines.
+Share [`bridge/PROMPT_ARCHITECT_SPEC.md`](./bridge/PROMPT_ARCHITECT_SPEC.md) with any external AI assistant to generate crisp prompts aligned with OpenForge's lean harness.
 
 ---
 

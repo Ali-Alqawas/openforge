@@ -58,8 +58,12 @@ export async function runDoctor(targetDir = defaultConfigDir()) {
   const agentsMdPath = path.join(root, "AGENTS.md");
   if (fs.existsSync(agentsMdPath)) {
     const content = fs.readFileSync(agentsMdPath, "utf8");
-    if (content.includes("<!-- OPENFORGE:START -->") && content.includes("<!-- OPENFORGE:END -->")) {
-      pass("global-agents-md", "Managed OpenForge block present in AGENTS.md");
+    const starts = (content.match(/<!-- OPENFORGE:START -->/g) || []).length;
+    const ends = (content.match(/<!-- OPENFORGE:END -->/g) || []).length;
+    if (starts === 1 && ends === 1) {
+      pass("global-agents-md", "Single managed OpenForge block present in AGENTS.md");
+    } else if (starts > 1 || ends > 1) {
+      fail("global-agents-md", `Duplicate OpenForge blocks detected (start=${starts}, end=${ends}); run --update`);
     } else {
       fail("global-agents-md", "AGENTS.md exists but lacks OpenForge markers");
     }
@@ -122,19 +126,31 @@ export async function runDoctor(targetDir = defaultConfigDir()) {
         fail("plugin-load", "Unexpected plugin export shape");
       } else {
         const hooks = await plugin.server({ directory: os.homedir(), worktree: os.homedir() });
-        let blocked = false;
+        let shellBlocked = false;
+        let envFileBlocked = false;
         try {
           await hooks["tool.execute.before"](
             { tool: "shell", sessionID: "doctor-test", callID: "1" },
             { args: { command: "git push --force origin main" } },
           );
         } catch (err) {
-          blocked = /OpenForge Safety Guard/.test(String(err.message));
+          shellBlocked = /OpenForge Safety Guard/.test(String(err.message));
         }
-        if (blocked) {
-          pass("plugin-runtime", "Loaded cleanly & Safety Guard actively blocks unsafe commands");
+        try {
+          await hooks["tool.execute.before"](
+            { tool: "read", sessionID: "doctor-test", callID: "2" },
+            { args: { filePath: ".env" } },
+          );
+        } catch (err) {
+          envFileBlocked = /OpenForge Safety Guard/.test(String(err.message));
+        }
+        if (shellBlocked && envFileBlocked) {
+          pass("plugin-runtime", "Loaded cleanly & Safety Guard blocks unsafe shell + .env file reads");
         } else {
-          fail("plugin-runtime", "Plugin loaded but Safety Guard failed to block test command");
+          fail(
+            "plugin-runtime",
+            `Plugin Safety Guard check incomplete (shellBlocked=${shellBlocked}, envFileBlocked=${envFileBlocked})`,
+          );
         }
       }
     } catch (err) {
