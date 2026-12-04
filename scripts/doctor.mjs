@@ -22,6 +22,43 @@ function hasFrontmatter(filePath) {
   return /^---\r?\n[\s\S]*?description:\s*.+\r?\n[\s\S]*?---/m.test(txt);
 }
 
+function isEsmImportFallbackError(err) {
+  const msg = String(err?.message || "");
+  return (
+    err?.code === "ERR_REQUIRE_ESM" ||
+    err?.code === "ERR_REQUIRE_CYCLE_MODULE" ||
+    /Cannot use import statement outside a module/i.test(msg) ||
+    /Cannot use 'import\.meta' outside a module/i.test(msg) ||
+    /Unexpected token ['"]?export['"]?/i.test(msg) ||
+    /Cannot require\(\) ES Module/i.test(msg)
+  );
+}
+
+export async function importPluginFromDataUrl(pluginPath) {
+  const pluginDir = path.dirname(pluginPath);
+  const src = fs.readFileSync(pluginPath, "utf8");
+  const rewritten = src.replace(
+    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.\.?\/[^'"]+)\2/g,
+    (_match, prefix, quote, relSpec) => {
+      const absUrl = pathToFileURL(path.resolve(pluginDir, relSpec)).href;
+      return `${prefix}${quote}${absUrl}${quote}`;
+    },
+  );
+  const dataUrl = `data:text/javascript;base64,${Buffer.from(rewritten, "utf8").toString("base64")}`;
+  return import(dataUrl);
+}
+
+export async function importPluginModule(pluginPath) {
+  try {
+    return await import(`${pathToFileURL(pluginPath).href}?t=${Date.now()}`);
+  } catch (err) {
+    if (isEsmImportFallbackError(err)) {
+      return importPluginFromDataUrl(pluginPath);
+    }
+    throw err;
+  }
+}
+
 export async function runDoctor(targetDir = defaultConfigDir()) {
   const root = path.resolve(targetDir);
   const checks = [];
@@ -120,8 +157,8 @@ export async function runDoctor(targetDir = defaultConfigDir()) {
   const pluginPath = path.join(root, "plugins", "openforge.js");
   if (fs.existsSync(pluginPath)) {
     try {
-      const mod = await import(`${pathToFileURL(pluginPath).href}?t=${Date.now()}`);
-      const plugin = mod.default;
+      const mod = await importPluginModule(pluginPath);
+      const plugin = mod?.default?.id ? mod.default : mod?.default?.default;
       if (plugin?.id !== "openforge.harness" || typeof plugin.server !== "function") {
         fail("plugin-load", "Unexpected plugin export shape");
       } else {

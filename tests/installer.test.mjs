@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { runDoctor } from "../scripts/doctor.mjs";
+import { importPluginFromDataUrl, runDoctor } from "../scripts/doctor.mjs";
 import { installOpenForge, uninstallOpenForge } from "../scripts/manage.mjs";
 
 test("Full lifecycle: safe upgrade over existing config, idempotent update, doctor pass, clean uninstall", async () => {
@@ -92,4 +92,46 @@ test("Installer cleans up previously duplicated OpenForge blocks in AGENTS.md on
   assert.match(afterUninstall, /# Bottom User Rule/);
 
   fs.rmSync(tmpTarget, { recursive: true, force: true });
+});
+
+test("Doctor passes non-destructively when target package.json lacks type: module (Node 18+ compatibility)", async () => {
+  const tmpTarget = fs.mkdtempSync(path.join(os.tmpdir(), "openforge-cjs-pkg-test-"));
+  const originalPkgJson = `${JSON.stringify(
+    {
+      name: "opencode-config",
+      dependencies: { "@opencode-ai/plugin": "^1.0.0" },
+    },
+    null,
+    2,
+  )}\n`;
+
+  try {
+    fs.writeFileSync(path.join(tmpTarget, "package.json"), originalPkgJson, "utf8");
+
+    installOpenForge({ targetDir: tmpTarget, layout: "v2" });
+
+    const doctorReport = await runDoctor(tmpTarget);
+    assert.equal(doctorReport.ok, true, JSON.stringify(doctorReport.checks, null, 2));
+    assert.equal(doctorReport.failed, 0);
+
+    // Ensure plugins/openforge.js stays .js and user's package.json is untouched
+    const pluginPath = path.join(tmpTarget, "plugins", "openforge.js");
+    assert.equal(fs.existsSync(pluginPath), true);
+    assert.equal(fs.readFileSync(path.join(tmpTarget, "package.json"), "utf8"), originalPkgJson);
+
+    // Explicitly verify the data:text/javascript;base64 fallback path on all Node versions
+    const mod = await importPluginFromDataUrl(pluginPath);
+    assert.equal(mod.default?.id, "openforge.harness");
+    const hooks = await mod.default.server({ directory: tmpTarget, worktree: tmpTarget });
+    await assert.rejects(
+      () =>
+        hooks["tool.execute.before"](
+          { tool: "shell", sessionID: "cjs-fallback-test", callID: "1" },
+          { args: { command: "git push --force origin main" } },
+        ),
+      /OpenForge Safety Guard/,
+    );
+  } finally {
+    fs.rmSync(tmpTarget, { recursive: true, force: true });
+  }
 });

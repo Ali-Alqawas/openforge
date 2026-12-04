@@ -15,9 +15,9 @@ const END_MARKER = "<!-- OPENFORGE:END -->";
 function readPackageVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
-    return pkg.version || "1.0.3";
+    return pkg.version || "1.1.0";
   } catch {
-    return "1.0.3";
+    return "1.1.0";
   }
 }
 const VERSION = readPackageVersion();
